@@ -1,0 +1,27 @@
+{
+  "name": "smart-ocenka",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview",
+    "test": "node --experimental-strip-types --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/onest": "^5.3.2",
+    "@fontsource/ibm-plex-mono": "^5.3.2",
+    "lucide-react": "^1.91.0",
+    "pdf-lib": "^1.17.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router-dom": "^7.18.7"
+  },
+  "devDependencies": {
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3",
+    "vite": "^7.3.8"
+  }
+}
