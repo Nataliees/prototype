@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   createBrowserRouter,
+  createHashRouter,
   RouterProvider,
   Link,
   NavLink,
@@ -36,12 +37,10 @@ const searchItems = [
   ...media,
   ...templates.map((t) => ({ ...t, path: "/builder/" + t.id })),
   resources,
-  ...materials
-    .slice(0, 3)
-    .map((m) => ({
-      title: m.title,
-      path: "/materials?find=" + encodeURIComponent(m.title),
-    })),
+  ...materials.slice(0, 3).map((m) => ({
+    title: m.title,
+    path: "/materials?find=" + encodeURIComponent(m.title),
+  })),
 ];
 function Header() {
   const [panel, set] = useState(""),
@@ -213,7 +212,9 @@ function App() {
     </>
   );
 }
-const router = createBrowserRouter([{ path: "*", element: <App /> }]);
+const createRouter =
+  import.meta.env.MODE === "pages" ? createHashRouter : createBrowserRouter;
+const router = createRouter([{ path: "*", element: <App /> }]);
 createRoot(document.getElementById("root")!).render(
   <RouterProvider router={router} />,
 );
