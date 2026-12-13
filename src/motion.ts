@@ -70,7 +70,12 @@ export function useScene() {
       const next = ratio >= (selected.current ? 0.4 : 0.54);
       if (next !== selected.current) choose(next, false);
     }
+    let width = innerWidth;
     function resize() {
+      // Collapsing browser chrome changes height throughout a swipe.
+      // Writing scrollY on each resize cancels the user's movement.
+      if (innerWidth === width) return;
+      width = innerWidth;
       window.scrollTo(0, selected.current ? distance() : 0);
     }
     window.addEventListener("scroll", scroll, { passive: true });

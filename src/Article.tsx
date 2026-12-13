@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import { Link, NavLink } from "react-router-dom";
 import { ArrowLeft, ArrowRight, Copy } from "lucide-react";
 import { articles, palette, sections } from "./data/sections";
@@ -209,14 +209,37 @@ export function Article({
 }: {
   article: (typeof articles)[number];
 }) {
+  const navigation = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const strip = navigation.current!;
+    const active = strip.querySelector<HTMLElement>('[aria-current="page"]')!;
+    // Only move this horizontal strip if the selected tab is clipped.
+    // scrollIntoView would also move the whole page on mobile.
+    function reveal() {
+      if (strip.scrollWidth <= strip.clientWidth) return;
+      const bounds = strip.getBoundingClientRect();
+      const tab = active.getBoundingClientRect();
+      const offset =
+        tab.left < bounds.left
+          ? tab.left - bounds.left
+          : Math.max(0, tab.right - bounds.right);
+      if (Math.abs(offset) > 0.5) strip.scrollLeft += offset;
+    }
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(strip);
+    observer.observe(active);
+    return () => observer.disconnect();
+  }, [a.path]);
+
   const index = articles.indexOf(a),
     prev = articles[index - 1] ?? a.chapter,
     next = articles[index + 1] ?? sections[3];
   return (
-    <div className="page">
+    <div className="page articlePage">
       <Crumbs title={a.title} parent={a.chapter} />
       <div className="reading">
-        <aside>
+        <aside ref={navigation} aria-label="Подразделы">
           <Link to={a.chapter.path}>{a.chapter.title}</Link>
           {a.chapter.pages.map(([id, title], i) => (
             <NavLink key={id} to={a.chapter.path + "/" + id}>
@@ -225,7 +248,7 @@ export function Article({
             </NavLink>
           ))}
         </aside>
-        <article>
+        <article key={a.path}>
           <b>
             {num(a.j)} / {num(a.chapter.pages.length - 1)}
           </b>

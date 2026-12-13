@@ -147,7 +147,7 @@ function Page() {
   const index = chapters.findIndex((s) => s.path === path);
   if (index >= 0) return <Chapter index={index} source={state?.source} />;
   const article = articles.find((a) => a.path === path);
-  if (article) return <Article key={path} article={article} />;
+  if (article) return <Article key={article.chapter.path} article={article} />;
   if (path === "/materials") return <Library key={search} />;
   if (path === "/media") return <Gallery />;
   const item = media.find((m) => m.path === path);
