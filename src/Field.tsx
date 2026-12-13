@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useLayoutEffect, useRef } from "react";
 import { mix, links, type Point } from "./data/field";
 
 type Node = { x: number; y: number; mass: number };
@@ -34,7 +34,7 @@ function paint(
       const r = (a * a + b * b) * p.inv;
       if (r > 5) continue;
       const pull = Math.exp(-r * 1.4) * Math.min(0.997, p.mass * 1.7);
-      const weight = pull ** 3;
+      const weight = pull * pull * pull;
       const twist = 1.05 * pull * (1 - pull);
       dx += (a - b * twist) * weight;
       dy += (b + a * twist) * weight;
@@ -47,7 +47,8 @@ function paint(
     if (first) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
-  const pad = radius * 0.85;
+  // Only extend the mesh beyond the viewport far enough for edge pulls.
+  const pad = Math.ceil((radius * 0.5) / spacing) * spacing;
   for (let x = -pad; x < w + pad; x += spacing) {
     for (let y = -pad; y < h + pad; y += 8) vertex(x, y, y === -pad);
   }
@@ -67,8 +68,9 @@ function paint(
     if (k < 0.01) continue;
     const dx = q.x - p.x,
       dy = q.y - p.y;
-    const hero = nodes[3]?.mass < 0.01;
-    const bend = (hero || a % 2 ? 1 : -1) * (0.09 + 0.07 * (p.mass - q.mass));
+    const morph = Math.min(1, (nodes[3]?.mass ?? 0) / 0.35);
+    const bend =
+      (a % 2 ? 1 : 1 - 2 * morph) * (0.09 + 0.07 * (p.mass - q.mass));
     for (let i = -24; i <= 24; i++) {
       const t = i / 24,
         spread = t * Math.abs(t) ** 1.24 * 0.42;
@@ -88,7 +90,7 @@ function paint(
         "rgba(0,182,170," +
         (0.36 - 0.24 * Math.abs(t)) *
           k *
-          (hero ? (a === 0 && b === 2 ? 0.25 : 1) : 0.65) +
+          mix(a === 0 && b === 2 ? 0.25 : 1, 0.65, morph) +
         ")";
       ctx.stroke();
     }
@@ -117,19 +119,25 @@ export function Field({
   points,
   split = false,
   initial,
+  opacity = 1,
+  moving = false,
 }: {
   points: Point[];
   split?: boolean;
   initial?: Point[];
+  opacity?: number;
+  moving?: boolean;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
   const target = useRef(points);
+  const inMotion = useRef(moving);
   const refresh = useRef(() => {});
-  useEffect(() => {
+  useLayoutEffect(() => {
+    inMotion.current = moving;
     target.current = points;
     refresh.current();
-  }, [points]);
-  useEffect(() => {
+  }, [points, moving]);
+  useLayoutEffect(() => {
     const el = ref.current!,
       ctx = el.getContext("2d")!;
     const reduced = matchMedia("(prefers-reduced-motion: reduce)");
@@ -143,25 +151,33 @@ export function Field({
     function wake() {
       if (!frame) frame = requestAnimationFrame(draw);
     }
+    function renderNow() {
+      cancelAnimationFrame(frame);
+      draw(performance.now());
+    }
     function draw(now: number) {
       frame = 0;
       const step = reduced.matches
         ? 1
-        : 1 - Math.exp(-Math.min(40, now - last) / 115);
+        : 1 -
+          Math.exp(
+            -(now - last > 100 ? 16 : Math.max(0, now - last)) /
+              (split ? 100 : 74),
+          );
       last = now;
-      function ease(a: number, b: number) {
-        if (Math.abs(a - b) < 0.0002 || step === 1) return b;
+      function ease(a: number, b: number, tolerance = 0.001) {
+        if (Math.abs(a - b) < tolerance || step === 1) return b;
         wake();
         return mix(a, b, step);
       }
       for (const k of ["x", "y", "mass"] as const)
-        mouse[k] = ease(mouse[k], dest[k]);
+        mouse[k] = ease(mouse[k], dest[k], k === "mass" ? 0.001 : 0.4);
       const nodes = target.current.map((point, i) => {
         const c = current[i];
         // Scroll already interpolates coordinates. Keep the HTML hit targets
         // aligned with the canvas during the journey from hero to map.
         point.forEach((v, j) => {
-          c[j] = !split && j < 2 ? v : ease(c[j], v);
+          c[j] = !split && (inMotion.current || j < 2) ? v : ease(c[j], v);
         });
         return { x: c[0] * w, y: c[1] * h, mass: c[2] };
       });
@@ -176,32 +192,66 @@ export function Field({
     function move(e: PointerEvent) {
       if (reduced.matches || e.pointerType === "touch") return;
       const rect = el.getBoundingClientRect();
+      if (
+        e.clientX < rect.left ||
+        e.clientX > rect.right ||
+        (split &&
+          e.clientX > el.parentElement!.getBoundingClientRect().right) ||
+        e.clientY < rect.top ||
+        e.clientY > rect.bottom
+      )
+        return leave();
       dest.x = e.clientX - rect.left;
       dest.y = e.clientY - rect.top;
-      if (dest.x < 0 || dest.x > w || dest.y < 0 || dest.y > h) return leave();
+
       if (!mouse.mass) Object.assign(mouse, dest);
       dest.mass = 0.23;
       wake();
     }
-    const observer = new ResizeObserver(() => {
+    function resize() {
+      if (!el.clientWidth || !el.clientHeight) return;
       const dpr = Math.min(devicePixelRatio, 2);
+      if (
+        w === el.clientWidth &&
+        h === el.clientHeight &&
+        el.width === Math.round(w * dpr)
+      )
+        return;
+      mouse.mass = dest.mass = 0;
       w = el.clientWidth;
       h = el.clientHeight;
-      el.width = w * dpr;
-      el.height = h * dpr;
+      el.width = Math.round(w * dpr);
+      el.height = Math.round(h * dpr);
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      wake();
-    });
+      renderNow();
+    }
+    resize();
+    const observer = new ResizeObserver(resize);
     observer.observe(el);
-    refresh.current = wake;
+    // Commit the moving canvas and its DOM labels in the same frame.
+    refresh.current = () => {
+      if (inMotion.current || reduced.matches) renderNow();
+      else wake();
+    };
+    reduced.addEventListener("change", leave);
+    window.addEventListener("blur", leave);
     window.addEventListener("pointermove", move);
     document.documentElement.addEventListener("pointerleave", leave);
     return () => {
       observer.disconnect();
+      reduced.removeEventListener("change", leave);
+      window.removeEventListener("blur", leave);
       cancelAnimationFrame(frame);
       window.removeEventListener("pointermove", move);
       document.documentElement.removeEventListener("pointerleave", leave);
     };
   }, [split]);
-  return <canvas ref={ref} aria-hidden="true" className="field" />;
+  return (
+    <canvas
+      style={{ opacity }}
+      ref={ref}
+      aria-hidden="true"
+      className="field"
+    />
+  );
 }

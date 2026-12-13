@@ -50,3 +50,18 @@ export function weigh(base: number[], index: number, value: number) {
   next[b] = 100 - value - next[a];
   return next;
 }
+
+export const landscape = {
+  hero: [
+    [0.58, 0.24],
+    [0.79, 0.5],
+    [0.54, 0.71],
+  ],
+  map: [
+    [0.09, 0.33],
+    [0.54, 0.32],
+    [0.18, 0.58],
+    [0.61, 0.58],
+    [0.38, 0.86],
+  ],
+};

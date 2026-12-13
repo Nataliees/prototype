@@ -141,36 +141,9 @@ function Header() {
   );
 }
 
-function Landing() {
-  const [progress, set] = useState(0);
-  const { hash, key } = useLocation();
-  useLayoutEffect(() => {
-    const distance = () => document.documentElement.scrollHeight - innerHeight;
-    const sync = () =>
-      set(Math.min(1, Math.max(0, scrollY / Math.max(1, distance()))));
-    const frame = requestAnimationFrame(() => {
-      if (hash === "#sections" && scrollY === 0)
-        window.scrollTo({
-          top: distance(),
-          behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
-            ? "instant"
-            : "smooth",
-        });
-    });
-    sync();
-    window.addEventListener("scroll", sync);
-    window.addEventListener("resize", sync);
-    return () => {
-      cancelAnimationFrame(frame);
-      window.removeEventListener("scroll", sync);
-      window.removeEventListener("resize", sync);
-    };
-  }, [key, hash]);
-  return <Home progress={progress} />;
-}
 function Page() {
   const { pathname: path, state, search } = useLocation();
-  if (path === "/") return <Landing />;
+  if (path === "/") return <Home />;
   const index = chapters.findIndex((s) => s.path === path);
   if (index >= 0) return <Chapter index={index} source={state?.source} />;
   const article = articles.find((a) => a.path === path);
@@ -204,11 +177,11 @@ function App() {
   }, [key, pathname]);
   return (
     <>
+      <ScrollRestoration />
       <Header />
       <main tabIndex={-1}>
         <Page />
       </main>
-      <ScrollRestoration />
     </>
   );
 }

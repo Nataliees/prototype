@@ -274,14 +274,13 @@ dialog::backdrop {
 
 /* Shared scroll stage */
 .runway {
-  height: calc(200svh - var(--head));
-  min-height: 1120px;
+  height: calc(100dvh - var(--head) + clamp(130px, 21svh, 180px));
+  background: #031113;
 }
 .stage {
   position: sticky;
   top: var(--head);
-  height: calc(100svh - var(--head));
-  min-height: 560px;
+  height: calc(100dvh - var(--head));
   overflow: hidden;
   --bar: clamp(72px, 9.3svh, 100px);
   isolation: isolate;
@@ -415,6 +414,7 @@ input[type="range"] {
   height: 2.3em;
 }
 .weight {
+  transition: color 0.2s;
   font: 500 clamp(18px, 1.72vw, 32px) var(--mono);
   text-shadow: 0 0 10px black;
 }
@@ -430,7 +430,11 @@ input[type="range"] {
   border: 3px solid var(--a);
   background: #021115;
   box-shadow: 0 0 16px #03dfd4;
-  transition: box-shadow 0.25s;
+  transition:
+    box-shadow 0.22s,
+    width 0.18s,
+    height 0.18s,
+    background-color 0.2s;
 }
 .weight i,
 .node:is(:hover, :focus) i {
@@ -503,12 +507,6 @@ input[type="range"] {
   height: 13svh;
   min-height: 70px;
 }
-.listMode .field {
-  opacity: 0.22;
-}
-.field {
-  transition: opacity 0.6s;
-}
 
 /* Chapter index */
 .split {
@@ -563,7 +561,13 @@ input[type="range"] {
 .contents {
   background: var(--light);
   padding-left: 5vw;
-  animation: slide 0.76s cubic-bezier(0.2, 0.75, 0.25, 1);
+  position: relative;
+}
+.topics {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  animation: appear 0.28s ease-out;
 }
 @keyframes slide {
   from {
@@ -1156,11 +1160,7 @@ textarea {
   h2 {
     font-size: clamp(34px, 9.6vw, 46px);
   }
-  .runway {
-    min-height: 1060px;
-  }
   .stage {
-    min-height: 505px;
     --bar: 90px;
   }
   .intro {
@@ -1241,7 +1241,7 @@ textarea {
     border-width: 2px;
   }
   .sectionList {
-    top: 23%;
+    top: max(23%, 114px);
   }
   .sectionList .line {
     height: 11svh;
@@ -1263,14 +1263,16 @@ textarea {
   .panel h1 {
     font-size: clamp(36px, 9vw, 54px);
   }
-  .contents {
+  .split .contents {
     padding: var(--pad);
     min-height: calc(69svh - var(--head));
-    animation-name: up;
+  }
+  .split.enter .contents {
+    animation: up 0.45s ease-out;
   }
   @keyframes up {
     from {
-      transform: translateY(35%);
+      transform: translateY(20px);
       opacity: 0;
     }
   }
@@ -1418,7 +1420,28 @@ textarea {
   z-index: 1;
 }
 .panel .field {
-  mask-image: linear-gradient(90deg, transparent, #000 58%);
+  mask-image: linear-gradient(90deg, transparent, #000 min(58%, 27vw));
+}
+.chapterTitle,
+dialog[open] .overlay,
+.guides {
+  animation: appear 0.24s ease-out;
+}
+.paper {
+  transition:
+    width 0.2s ease-out,
+    height 0.2s ease-out;
+}
+@media (min-width: 761px) {
+  .panel {
+    overflow: visible;
+  }
+  .panel .field {
+    width: 100vw;
+  }
+  .split.enter .contents {
+    animation: slide 0.72s cubic-bezier(0.2, 0.75, 0.25, 1);
+  }
 }
 
 @media (max-width: 760px) and (max-height: 650px) {
@@ -1434,5 +1457,131 @@ textarea {
   }
   .solid {
     margin-top: 0.75em;
+  }
+}
+
+/* Keep the whole stage accessible on short screens, including landscape phones. */
+@media (max-height: 600px) and (min-width: 761px), (max-height: 550px) {
+  .stage {
+    --bar: clamp(48px, 14dvh, 68px);
+  }
+  .stage .intro {
+    top: calc((100% - var(--bar)) * 0.5);
+    translate: 0 -50%;
+    right: auto;
+  }
+  .stage .intro h1 {
+    font-size: min(6.2vw, 9.3dvh);
+    margin: 0.22em 0;
+  }
+  .stage .intro p {
+    font-size: clamp(13px, 3.7dvh, 18px);
+    max-width: 47vw;
+  }
+  .stage .intro .eyebrow {
+    font-size: clamp(11px, 3.4dvh, 16px);
+  }
+  .stage .solid {
+    font-size: 14px;
+    margin-top: 0.6em;
+    padding: 0.4em 0.9em;
+  }
+  .stage .controller {
+    display: flex;
+    gap: 10px;
+    font-size: clamp(13px, 3.5dvh, 17px);
+    padding-top: 0;
+  }
+  .stage .controller input {
+    width: auto;
+    min-width: 36px;
+    flex: 1;
+  }
+  .stage .controller strong {
+    white-space: nowrap;
+  }
+  .stage .mapTop {
+    top: 3%;
+    flex-direction: row;
+    align-items: center;
+  }
+  .mapTop h2 {
+    font-size: clamp(20px, 6dvh, 32px);
+  }
+  .mapTop .tabs {
+    font-size: 13px;
+  }
+  .mapTop .tabs button {
+    padding: 0.4em 0.75em;
+  }
+  .stage .node {
+    font-size: clamp(14px, min(2.65vw, 4.8dvh), 22px);
+  }
+  .stage .weight {
+    font-size: clamp(12px, 2vw, 16px);
+    padding-left: 1em;
+  }
+  .stage .sectionList {
+    top: max(18%, 47px);
+    bottom: 3%;
+    display: grid;
+    grid-template-rows: repeat(5, 1fr);
+  }
+  .stage .sectionList .line {
+    font-size: clamp(16px, 5.5dvh, 28px);
+    height: auto;
+    min-height: 0;
+    padding: 0;
+  }
+  .stage .shade {
+    background: linear-gradient(
+      100deg,
+      #060d0f 4%,
+      #060d0fd9 30%,
+      transparent 61%
+    );
+  }
+}
+
+@media (max-height: 550px) and (max-width: 480px) {
+  .stage .intro .eyebrow {
+    font-size: 10px;
+    gap: 0.4em;
+  }
+  .stage .intro h1 {
+    font-size: 6.1vw;
+  }
+  .stage .intro p {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+  .stage .controller {
+    gap: 5px;
+  }
+  .stage .controller b {
+    display: none;
+  }
+}
+@media (min-height: 551px) and (max-height: 660px) and (max-width: 760px) {
+  .stage .intro {
+    top: 3%;
+  }
+  .stage .intro h1 {
+    font-size: min(11vw, 6.4dvh);
+  }
+  .stage .intro p {
+    font-size: 16px;
+  }
+  .stage .intro .eyebrow {
+    font-size: 14px;
+  }
+  .stage .mapTop {
+    gap: 6px;
+  }
+  .stage .mapTop h2 {
+    font-size: 34px;
+  }
+  .stage .node {
+    font-size: min(5.8vw, 3.9dvh);
   }
 }

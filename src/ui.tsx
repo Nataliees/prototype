@@ -27,14 +27,14 @@ export function useSaved<T>(key: string, initial: T) {
   }, [key, value]);
   return [value, set] as const;
 }
-export function useCompact() {
-  const [small, set] = useState(() => matchMedia("(max-width: 760px)").matches);
+export function useCompact(query = "(max-width: 760px)") {
+  const [small, set] = useState(() => matchMedia(query).matches);
   useEffect(() => {
-    const m = matchMedia("(max-width: 760px)"),
+    const m = matchMedia(query),
       change = () => set(m.matches);
     m.addEventListener("change", change);
     return () => m.removeEventListener("change", change);
-  }, []);
+  }, [query]);
   return small;
 }
 export function Crumbs({
